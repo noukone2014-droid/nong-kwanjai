@@ -1,0 +1,500 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #eaf5ff, #f7faff);
+      color: #17324d;
+    }
+
+    .app {
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      background: white;
+      box-shadow: 0 0 25px #aac5dc55;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 18px;
+      background: linear-gradient(135deg, #0879c9, #07539b);
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: white;
+      display: grid;
+      place-items: center;
+      font-size: 38px;
+      border: 3px solid #d9efff;
+      flex-shrink: 0;
+    }
+
+    header h2 { margin: 0 0 5px; font-size: 20px; }
+    header p { margin: 0; font-size: 13px; opacity: .9; }
+
+    .status {
+      font-size: 12px;
+      margin-top: 5px;
+      color: #b9f7d0;
+    }
+
+    #messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 13px;
+      background: #f4f8fc;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 12px 14px;
+      margin: 10px 0;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .bot {
+      background: white;
+      border: 1px solid #e0eaf2;
+      border-top-left-radius: 4px;
+      margin-right: auto;
+    }
+
+    .user {
+      background: #d8edff;
+      border-top-right-radius: 4px;
+      margin-left: auto;
+    }
+
+    .quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      background: white;
+      flex-shrink: 0;
+    }
+
+    .quick button {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: nowrap;
+      border: 1px solid #1683cf;
+      color: #0875bd;
+      background: white;
+      border-radius: 20px;
+      padding: 9px 13px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: .5; }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid #e5edf4;
+      background: white;
+      flex-shrink: 0;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #ccd9e5;
+      border-radius: 24px;
+      padding: 13px 16px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .send {
+      border: 0;
+      border-radius: 50%;
+      width: 46px;
+      height: 46px;
+      color: white;
+      background: #0879c9;
+      font-size: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: #8797a6;
+      padding: 7px;
+      background: white;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <header>
+    <div class="avatar">👩🏻‍💼</div>
+    <div>
+      <h2>น้องขวันใจ</h2>
+      <p>AI Assistant · CPF Laos</p>
+      <div class="status" id="connectionStatus">
+        ● กำลังเชื่อมต่อ...
+      </div>
+    </div>
+  </header>
+
+  <main id="messages">
+    <div class="msg bot">สวัสดีค่ะ 😊 น้องขวันใจยินดีต้อนรับค่ะ
+
+มีอะไรให้ช่วยสอบถามเกี่ยวกับงาน PM หรือข้อมูลการทำงานของ CPF Laos ได้เลยนะคะ</div>
+  </main>
+
+  <div class="quick">
+    <button onclick="quickAsk('วันนี้มีงาน PM ไหม')">📋 งาน PM วันนี้</button>
+    <button onclick="quickAsk('สรุปผล PM เดือนนี้')">📊 สรุป PM</button>
+    <button onclick="quickAsk('Top 10 ช่างผู้ปฏิบัติงาน')">🏆 Top 10 ช่าง</button>
+    <button onclick="shareNongKwanjai()">📤 แชร์น้องขวันใจเข้ากลุ่ม</button>
+  </div>
+
+  <div class="input-area">
+    <input id="question"
+      placeholder="พิมพ์คำถามถึงน้องขวันใจ..."
+      onkeydown="if(event.key==='Enter') sendQuestion()">
+
+    <button class="send" id="sendBtn"
+      onclick="sendQuestion()">➤</button>
+  </div>
+
+  <footer>CPF Laos · Nong Kwanjai AI Assistant</footer>
+
+</div>
+
+<script>
+  // =====================================
+  // 1. ตั้งค่าระบบ
+  // =====================================
+
+  const LIFF_ID = "2012795444-hsO22PKg";
+
+  const APPS_SCRIPT_URL =
+    "https://script.google.com/macros/s/AKfycbwvTR5_iwEqwRwtU-1mqbzNK8iuo_yiobAoF3DjIVyi2rH-dxlx8hiUkae_z6hIJROT/exec";
+
+  let liffReady = false;
+  let liffInsideLine = false;
+
+  async function initializeLIFF() {
+    const status = document.getElementById("connectionStatus");
+
+    try {
+      await liff.init({ liffId: LIFF_ID });
+
+      if (!liff.isLoggedIn()) {
+        status.textContent = "● กำลังเข้าสู่ระบบ LINE...";
+        liff.login();
+        return;
+      }
+
+      liffReady = true;
+      liffInsideLine = liff.isInClient();
+
+      status.textContent = liffInsideLine
+        ? "● เชื่อมต่อ LINE แล้ว"
+        : "● พร้อมให้บริการผ่านเว็บ";
+
+    } catch (error) {
+      console.error("LIFF Init Error:", error);
+      status.textContent = "● เชื่อมต่อ LIFF ไม่สำเร็จ";
+    }
+  }
+
+  const liffInitPromise = initializeLIFF();
+
+
+  // =====================================
+  // 2. แสดงข้อความ
+  // =====================================
+
+  function addMessage(text, type) {
+    const box = document.getElementById("messages");
+    const item = document.createElement("div");
+
+    item.className = "msg " + type;
+    item.textContent = text;
+
+    box.appendChild(item);
+    box.scrollTop = box.scrollHeight;
+
+    return item;
+  }
+
+
+  // =====================================
+  // 3. คำถามด่วน
+  // =====================================
+
+  function quickAsk(text) {
+    document.getElementById("question").value = text;
+    sendQuestion();
+  }
+
+
+  // =====================================
+  // 4. เรียก Apps Script ผ่าน JSONP
+  // =====================================
+
+  function askAppsScript(question, idToken) {
+    return new Promise((resolve, reject) => {
+
+      const callbackName =
+        "kwanjaiCallback_" + Date.now() + "_" +
+        Math.floor(Math.random() * 100000);
+
+      const script = document.createElement("script");
+
+      let finished = false;
+
+      function cleanup() {
+        if (script.parentNode) {
+          script.parentNode.removeChild(script);
+        }
+
+        delete window[callbackName];
+      }
+
+      const timeout = setTimeout(() => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        reject(new Error("หมดเวลารอคำตอบจากระบบค่ะ"));
+      }, 60000);
+
+      window[callbackName] = function(result) {
+        if (finished) return;
+        finished = true;
+
+        clearTimeout(timeout);
+        cleanup();
+
+        if (result && result.error) {
+          reject(new Error(result.error));
+        } else {
+          resolve(result && result.answer
+            ? result.answer
+            : "ไม่ได้รับคำตอบจากระบบค่ะ");
+        }
+      };
+
+      script.onerror = function() {
+        if (finished) return;
+        finished = true;
+
+        clearTimeout(timeout);
+        cleanup();
+
+        reject(new Error("เชื่อมต่อ Apps Script ไม่สำเร็จค่ะ"));
+      };
+
+      const params = new URLSearchParams({
+        action: "chat",
+        callback: callbackName,
+        id_token: idToken,
+        q: question
+      });
+
+      script.src = APPS_SCRIPT_URL + "?" + params.toString();
+
+      document.body.appendChild(script);
+    });
+  }
+
+
+  // =====================================
+  // 5. ส่งคำถาม
+  // =====================================
+
+  async function sendQuestion() {
+
+    const input = document.getElementById("question");
+    const btn = document.getElementById("sendBtn");
+
+    const question = input.value.trim();
+
+    if (!question || btn.disabled) return;
+
+    addMessage(question, "user");
+
+    input.value = "";
+    btn.disabled = true;
+
+    const waiting = addMessage(
+      "น้องขวันใจกำลังคิดคำตอบค่ะ กรุณารอสักครู่นะคะ 😊",
+      "bot"
+    );
+
+    try {
+
+      await liffInitPromise;
+
+      if (!liffReady || !liff.isLoggedIn()) {
+        throw new Error("กรุณาเข้าสู่ระบบ LINE ก่อนค่ะ");
+      }
+
+      const idToken = liff.getIDToken();
+
+      if (!idToken) {
+        throw new Error("ไม่พบข้อมูลยืนยันตัวตน LINE ค่ะ");
+      }
+
+      const answer = await askAppsScript(question, idToken);
+
+      waiting.textContent = answer;
+
+    } catch (error) {
+
+      console.error("Chat Error:", error);
+
+      waiting.textContent =
+        "ขออภัยค่ะ " + (error.message || "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง");
+
+    } finally {
+
+      btn.disabled = false;
+      input.focus();
+
+    }
+  }
+
+
+  // =====================================
+  // 6. แชร์น้องขวันใจเข้ากลุ่ม LINE
+  // =====================================
+
+  async function shareNongKwanjai() {
+
+    try {
+
+      await liffInitPromise;
+
+      if (!liffReady || !liff.isLoggedIn()) {
+        alert("กรุณาเข้าสู่ระบบ LINE ก่อนค่ะ");
+        return;
+      }
+
+      if (!liff.isApiAvailable("shareTargetPicker")) {
+        alert("ไม่สามารถใช้ฟังก์ชันแชร์ได้ในขณะนี้ค่ะ");
+        return;
+      }
+
+      const flexMessage = {
+        type: "flex",
+        altText: "เปิดใช้งานน้องขวันใจ AI Assistant",
+        contents: {
+          type: "bubble",
+          hero: {
+            type: "box",
+            layout: "vertical",
+            backgroundColor: "#0879C9",
+            paddingAll: "20px",
+            contents: [
+              {
+                type: "text",
+                text: "👩🏻‍💼 น้องขวันใจ",
+                color: "#FFFFFF",
+                weight: "bold",
+                size: "xl",
+                align: "center"
+              },
+              {
+                type: "text",
+                text: "AI Assistant · CPF Laos",
+                color: "#FFFFFF",
+                size: "sm",
+                align: "center",
+                margin: "md"
+              }
+            ]
+          },
+          body: {
+            type: "box",
+            layout: "vertical",
+            spacing: "md",
+            contents: [
+              {
+                type: "text",
+                text: "สวัสดีค่ะ 😊",
+                weight: "bold",
+                size: "lg"
+              },
+              {
+                type: "text",
+                text: "สอบถามข้อมูล PM และข้อมูลการทำงานของ CPF Laos กับน้องขวันใจได้เลยค่ะ",
+                wrap: true,
+                size: "sm"
+              }
+            ]
+          },
+          footer: {
+            type: "box",
+            layout: "vertical",
+            contents: [
+              {
+                type: "button",
+                style: "primary",
+                color: "#0879C9",
+                action: {
+                  type: "uri",
+                  label: "เปิดน้องขวันใจ",
+                  uri: "https://liff.line.me/" + LIFF_ID
+                }
+              }
+            ]
+          }
+        }
+      };
+
+      const result = await liff.shareTargetPicker([flexMessage]);
+
+      if (result) {
+        alert("ส่งการ์ดน้องขวันใจเรียบร้อยแล้วค่ะ 😊");
+      }
+
+    } catch (error) {
+
+      console.error("Share Error:", error);
+      alert("ไม่สามารถแชร์ได้ค่ะ: " + (error.message || error));
+
+    }
+  }
+</script>
+
+</body>
+</html>
