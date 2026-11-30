@@ -382,8 +382,24 @@
 
       console.error("Chat Error:", error);
 
+      // ตรวจสอบกรณี LINE ID Token หมดอายุ
+      if (
+        error.message &&
+        error.message.includes("IdToken expired.")
+      ) {
+        waiting.textContent =
+          "ข้อมูลเข้าสู่ระบบหมดอายุค่ะ กำลังเชื่อมต่อ LINE ใหม่ กรุณารอสักครู่...";
+
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+
+        return;
+      }
+
       waiting.textContent =
-        "ขออภัยค่ะ " + (error.message || "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง");
+        "ขออภัยค่ะ " +
+        (error.message || "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง");
 
     } finally {
 
